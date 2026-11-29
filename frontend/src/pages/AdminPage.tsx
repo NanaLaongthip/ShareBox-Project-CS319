@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { AdminRequest } from "../types";
 
-const roles = { ADMIN: "เจ้าหน้าที่", DONOR: "ผู้บริจาค", RECIPIENT: "องค์กรผู้รับ" } as const;
+const roles = { ADMIN: "เจ้าหน้าที่", USER: "ผู้ใช้ทั่วไป" } as const;
 const statuses = { PENDING: "รออนุมัติ", APPROVED: "นัดวันเข้ารับ", REJECTED: "ไม่อนุมัติ", SHIPPED: "อยู่ระหว่างจัดส่ง", DELIVERED: "ผู้รับได้รับพัสดุแล้ว" } as const;
 
 // หน้านี้เป็นศูนย์ควบคุมของ ADMIN: ดูคำขอ, เปิดรายละเอียดก่อนตัดสินใจ,

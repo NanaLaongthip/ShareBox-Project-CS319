@@ -1,6 +1,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // ESM บน Vercel ต้องมีนามสกุล .js ใน import
+  importFileExtension = "js"
 }
 
 datasource db {
@@ -10,9 +12,9 @@ datasource db {
 // ส่วนนี้เป็นโครงสร้างข้อมูลกลางของระบบ: User เป็นผู้ใช้, Item เป็นของบริจาค,
 // Request เป็นคำขอรับของ และ Category ใช้จัดกลุ่มของในคลัง
 // TODO [DB master]: หากเพิ่ม role/status ต้องตรวจ route, service และ tab ใน frontend ให้ครบ
+// USER = ผู้ใช้ทั่วไป ทำได้ทั้งบริจาคและขอรับของ (เดิมแยกเป็น DONOR/RECIPIENT)
 enum Role {
-  DONOR
-  RECIPIENT
+  USER
   ADMIN
 }
 
@@ -47,12 +49,14 @@ model User {
   name         String
   email        String    @unique
   passwordHash String
-  role         Role      @default(DONOR)
+  role         Role      @default(USER)
   orgName      String?
   phone        String?
   createdAt    DateTime  @default(now())
   items        Item[]
   requests     Request[]
+  // Back-relation สำหรับแจ้งเตือน
+  notifications Notification[]
 }
 
 model Category {
@@ -77,6 +81,9 @@ model Item {
   donorId     Int?
   donor       User?      @relation(fields: [donorId], references: [id], onDelete: SetNull)
   requests    Request[]
+  // ส่วนเก็บรูปภาพใน DB
+  imageData Bytes?
+  imageMime String?
 
   @@index([status])
 }
@@ -93,8 +100,37 @@ model Request {
   item        Item          @relation(fields: [itemId], references: [id], onDelete: Cascade)
   recipientId Int
   recipient   User          @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  // ส่วนนัดรับ/จัดส่ง
+  pickupScheduledAt DateTime?
+  pickupAt          DateTime?
+  pickupLocation    String?
+  pickupNote        String?
+
+  // Back-relation สำหรับแจ้งเตือน
+  notifications     Notification[]
 
   // TODO [Business rule]: unique นี้กันผู้รับคนเดิมขอของชิ้นเดิมซ้ำ
   // ถ้าต้องขอซ้ำหลัง REJECTED/DELIVERED ให้เปลี่ยนเป็นกติกาใน service แทน unique ถาวร
   @@unique([itemId, recipientId])
+}
+
+enum NotificationType {
+  REQUEST_CREATED
+  REQUEST_APPROVED
+  REQUEST_SHIPPED
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  requestId Int?
+  type      NotificationType
+  message   String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  request Request? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt])
 }
