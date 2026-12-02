@@ -9,3 +9,13 @@ dist
 src/generated
 backend/src/generated
 unslop/
+
+# Local and generated files
+/*.zip
+/package-lock.json
+.DS_Store
+Thumbs.db
+*.log
+coverage/
+.nyc_output/
+.vercel/
